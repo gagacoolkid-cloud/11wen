@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive 3D Smart Home Energy Advisor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #f4f7fb;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    /* ส่วนแรก: หน้าแรกเป็นท้องฟ้า */
+    .sky-hero {
+      height: 100vh;
+      width: 100%;
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 45%, #bae6fd 80%, #e0f2fe 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      padding: 20px;
+    }
+
+    /* ก้อนเมฆตกแต่งบนท้องฟ้า */
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 50px;
+      filter: blur(1px);
+    }
+    .cloud-1 { width: 160px; height: 50px; top: 18%; left: 12%; }
+    .cloud-2 { width: 220px; height: 65px; top: 28%; right: 15%; }
+    .cloud-3 { width: 130px; height: 42px; bottom: 25%; left: 22%; }
+
+    .sky-hero h1 {
+      font-size: 2.6rem;
+      color: #0f172a;
+      margin-bottom: 14px;
+      z-index: 1;
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.7);
+    }
+
+    .sky-hero p {
+      font-size: 1.15rem;
+      color: #1e3a8a;
+      max-width: 620px;
+      margin-bottom: 28px;
+      z-index: 1;
+    }
+
+    .scroll-btn {
+      padding: 14px 28px;
+      background-color: #0284c7;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 999px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+      transition: transform 0.2s, background-color 0.2s;
+      z-index: 1;
+    }
+
+    .scroll-btn:hover {
+      background-color: #0369a1;
+      transform: translateY(-2px);
+    }
+
+    /* ส่วนที่สอง: บ้าน 3 มิติเต็มจอ + การ์ดข้อมูลลอยด้านข้าง */
+    .house-section {
+      height: 100vh;
+      width: 100%;
+      position: relative;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 25%, #f1f5f9 100%);
+      overflow: hidden;
+    }
+
+    /* พื้นที่แสดงโมเดล 3 มิติแบบไร้กรอบ เต็มจอ */
+    .canvas-wrapper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    #three-container {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #three-container:active {
+      cursor: grabbing;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 24px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    /* ปุ่มสลับโหมด ภายนอกบ้าน / ภายในบ้าน */
+    .view-switcher {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      display: flex;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .view-btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.92);
+      color: #1e293b;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      transition: all 0.2s;
+    }
+
+    .view-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+
+    /* Overlay แสดงข้อความเมื่อเอาเมาส์ไปชี้ประตู */
+    .door-tooltip {
+      position: fixed;
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      pointer-events: none;
+      display: none;
+      z-index: 50;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      transform: translate(14px, -36px);
+    }
+
+    /* ปุ่มเปิด-ปิด และหน้าต่าง AI Chatbot มุมขวาล่าง */
+    .chat-toggle-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4);
+      z-index: 60;
+      transition: transform 0.2s;
+    }
+
+    .chat-toggle-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .chat-window {
+      position: fixed;
+      bottom: 84px;
+      right: 24px;
+      width: 380px;
+      max-width: calc(100vw - 32px);
+      height: 500px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.2);
+      border: 1px solid #e2e8f0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 60;
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .chat-close {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .msg-bot {
+      background: #ffffff;
+      color: #1e293b;
+      align-self: flex-start;
+      border: 1px solid #e2e8f0;
+    }
+
+    .msg-user {
+      background: #0284c7;
+      color: #ffffff;
+      align-self: flex-end;
+    }
+
+    .msg-reason {
+      margin-top: 6px;
+      padding: 8px 10px;
+      background: #f0f9ff;
+      border-left: 3px solid #0284c7;
+      font-size: 0.82rem;
+      color: #0369a1;
+      border-radius: 6px;
+    }
+
+    .chat-quick {
+      padding: 8px 12px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      background: #ffffff;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .quick-chip {
+      white-space: nowrap;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chat-input-area {
+      display: flex;
+      padding: 10px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      gap: 8px;
+    }
+
+    .chat-input-area input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      outline: none;
+      font-size: 0.92rem;
+    }
+
+    .chat-input-area button {
+      padding: 10px 16px;
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* การ์ดแสดงรายละเอียดเครื่องใช้ไฟฟ้าลอยด้านขวา ไม่แย่งซีนบ้าน */
+    .info-panel {
+      position: absolute;
+      top: 50%;
+      right: 28px;
+      transform: translateY(-50%);
+      width: 360px;
+      max-width: calc(100% - 40px);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .info-panel h2 {
+      font-size: 1.7rem;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .recommend-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+
+    .recommend-box h3 {
+      color: #065f46;
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .recommend-box p {
+      color: #047857;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .house-section {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrapper {
+        height: 420px;
+      }
+    }
+  </style>
+
+  <!-- เรียกใช้ Three.js ผ่าน CDN (ไม่ต้องติดตั้งเพิ่ม) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ส่วนที่ 1: ท้องฟ้า -->
+  <section class="sky-hero">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <h1>Interactive 3D Smart Home Energy Advisor</h1>
+    <p>สำรวจการใช้ไฟฟ้าในบ้าน 3 มิติ พร้อมคำแนะนำรุ่นประหยัดไฟเบอร์ 5 และคำนวณคาร์บอนฟุตพริ้นท์จากข้อมูลจริงของ กฟผ.</p>
+    <a href="#house-section" class="scroll-btn">เลื่อนลงเพื่อสำรวจบ้าน 3 มิติ ↓</a>
+  </section>
+
+  <!-- ส่วนที่ 2: บ้าน 3 มิติ และ การ์ดรายละเอียด -->
+  <section id="house-section" class="house-section">
+    <div class="canvas-wrapper">
+      <div class="door-tooltip" id="door-tooltip">🚪 คลิกเพื่อเข้าไปดูภายในบ้าน</div>
+      <div class="view-switcher">
+        <button class="view-btn active" id="btn-exterior">🏡 1. ภายนอกบ้าน</button>
+        <button class="view-btn" id="btn-interior">🛋️ 2. ภายในบ้าน</button>
+      </div>
+      <div id="three-container"></div>
+      <div class="canvas-hint">🖱️ ลากเพื่อหมุนดูบ้าน | ชี้เมาส์ที่เครื่องใช้ไฟฟ้าเพื่อดูข้อมูล</div>
+    </div>
+
+    <div class="info-panel" id="info-panel">
+      <div>
+        <span class="badge" id="app-badge">พร้อมสำรวจ</span>
+        <h2 id="app-name">เลื่อนเมาส์ไปชี้ที่เครื่องใช้ไฟฟ้าในบ้าน</h2>
+        <p id="app-desc" style="color: #475569; line-height: 1.6;">
+          ลองชี้ที่ <strong>แอร์ (สีฟ้า)</strong>, <strong>ตู้เย็น (สีเขียว)</strong>, <strong>เครื่องทำน้ำอุ่น (สีส้ม)</strong> หรือ <strong>หลอดไฟ (สีเหลือง)</strong> เพื่อดูข้อมูลการใช้ไฟและรุ่นแนะนำครับ
+        </p>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-label">กำลังไฟปัจจุบัน</div>
+            <div class="stat-value" id="app-watt">- วัตต์</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">ใช้งานเฉลี่ย</div>
+            <div class="stat-value" id="app-hours">- ชม./วัน</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">ประหยัดได้ (ต่อปี)</div>
+            <div class="stat-value" id="app-save-baht" style="color: #059669;">- บาท</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">ลด CO₂ ได้ (ต่อปี)</div>
+            <div class="stat-value" id="app-save-co2" style="color: #0284c7;">- kg</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="recommend-box">
+        <h3>💡 รุ่นประหยัดไฟที่แนะนำ (ฉลากเบอร์ 5)</h3>
+        <p id="app-recommend">ชี้เมาส์ที่เครื่องใช้ไฟฟ้าเพื่อดูคำแนะนำรุ่นที่คุ้มค่าที่สุดสำหรับบ้านคุณ</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ปุ่มและหน้าต่าง AI Chatbot -->
+  <button class="chat-toggle-btn" id="chat-toggle-btn">🤖 คุยกับ AI พลังงาน</button>
+  <div class="chat-window" id="chat-window">
+    <div class="chat-header">
+      <span>⚡ น้องไฟฟ้ารู้จริง (AI Energy Advisor)</span>
+      <button class="chat-close" id="chat-close">✕</button>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg msg-bot">
+        สวัสดีครับ! ผมคือน้องไฟฟ้า ⚡ ถามเรื่องประหยัดไฟ พลังงานสะอาด หรือให้ผมช่วยคำนวณคาร์บอนฟุตพริ้นท์ได้เลยนะครับ!
+      </div>
+    </div>
+    <div class="chat-quick">
+      <button class="quick-chip" data-q="คำนวณคาร์บอน 1200 วัตต์ 8 ชม">คำนวณคาร์บอนแอร์</button>
+      <button class="quick-chip" data-q="ทำไมต้องใช้ฉลากเบอร์ 5">ฉลากเบอร์ 5 ดียังไง?</button>
+      <button class="quick-chip" data-q="พลังงานสะอาดคืออะไร">พลังงานสะอาด</button>
+    </div>
+    <form class="chat-input-area" id="chat-form">
+      <input type="text" id="chat-input" placeholder="พิมพ์คำถาม หรือ 'คำนวณคาร์บอน 1200 วัตต์ 8 ชม'..." required />
+      <button type="submit">ส่ง</button>
+    </form>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ข้อมูลเครื่องใช้ไฟฟ้าครบ 4 ห้อง (สไตล์ Angry Birds + ข้อมูลแนะนำเบอร์ 5)
+    const applianceData = {
+      aircon: {
+        name: 'เครื่องปรับอากาศ (แอร์)',
+        badge: 'ห้องนอน',
+        desc: 'เครื่องใช้ไฟฟ้าที่กินไฟสูงที่สุดในห้องนอน ควรตั้งอุณหภูมิที่ 26°C',
+        watt: '1,200 วัตต์',
+        hours: '8 ชม./วัน',
+        saveBaht: '3,240 บาท/ปี',
+        saveCo2: '368 kg/ปี',
+        recommend: 'แนะนำแอร์ Inverter ฉลากเบอร์ 5 (3 ดาว) ช่วยลดค่าไฟได้สูงสุด ~30%'
+      },
+      lamp: {
+        name: 'โคมไฟหัวเตียง / หลอดไฟ LED',
+        badge: 'ห้องนอน',
+        desc: 'หลอดไฟแบบเก่ากินไฟมากและปล่อยความร้อนสูง',
+        watt: '18 วัตต์',
+        hours: '5 ชม./วัน',
+        saveBaht: '210 บาท/ปี',
+        saveCo2: '24 kg/ปี',
+        recommend: 'เปลี่ยนเป็นหลอด LED เบอร์ 5 ขนาด 9 วัตต์ สว่างเท่าเดิมแต่ประหยัดไฟครึ่งหนึ่ง'
+      },
+      tv: {
+        name: 'สมาร์ททีวี (LED TV)',
+        badge: 'ห้องนั่งเล่น',
+        desc: 'ควรถอดปลั๊กหรือปิดสวิตช์ที่ปลั๊กพ่วงเมื่อไม่ใช้งาน ลดไฟสแตนด์บาย',
+        watt: '120 วัตต์',
+        hours: '4 ชม./วัน',
+        saveBaht: '310 บาท/ปี',
+        saveCo2: '35 kg/ปี',
+        recommend: 'เลือกทีวีขนาดพอเหมาะที่มีฉลากประหยัดไฟเบอร์ 5 และตั้งโหมดประหยัดพลังงาน'
+      },
+      fan: {
+        name: 'พัดลมตั้งพื้น',
+        badge: 'ห้องนั่งเล่น',
+        desc: 'ใช้พัดลมช่วยกระจายความเย็นแทนการเปิดแอร์ตลอดวัน ช่วยประหยัดไฟได้มาก',
+        watt: '50 วัตต์',
+        hours: '6 ชม./วัน',
+        saveBaht: '180 บาท/ปี',
+        saveCo2: '20 kg/ปี',
+        recommend: 'พัดลมมอเตอร์ DC ฉลากเบอร์ 5 กินไฟน้อยกว่าพัดลมทั่วไปเกือบ 50%'
+      },
+      fridge: {
+        name: 'ตู้เย็น (2 ประตู)',
+        badge: 'ห้องครัว',
+        desc: 'เปิดใช้งานตลอด 24 ชั่วโมง จึงควรตั้งห่างจากผนัง 15 ซม. เพื่อระบายความร้อน',
+        watt: '38.7 วัตต์',
+        hours: '24 ชม./วัน',
+        saveBaht: '450 บาท/ปี',
+        saveCo2: '51 kg/ปี',
+        recommend: 'ตู้เย็นเบอร์ 5 ขนาด 180-260 ลิตร (ค่ากลางฉลาก 339 หน่วย/ปี)'
+      },
+      ricecooker: {
+        name: 'หม้อหุงข้าว / ไมโครเวฟ',
+        badge: 'ห้องครัว',
+        desc: 'ไม่ควรเสียบปลั๊กอุ่นข้าวทิ้งไว้ทั้งวัน เพราะกินไฟต่อเนื่อง',
+        watt: '700 วัตต์',
+        hours: '1 ชม./วัน',
+        saveBaht: '260 บาท/ปี',
+        saveCo2: '30 kg/ปี',
+        recommend: 'หม้อหุงข้าวฉลากเบอร์ 5 และถอดปลั๊กทันทีเมื่อหุงเสร็จ'
+      },
+      microwave: {
+        name: 'ไมโครเวฟ',
+        badge: 'ห้องครัว',
+        desc: 'ใช้กำลังไฟสูงในการอุ่นอาหาร ควรถอดปลั๊กเมื่อไม่ใช้งาน',
+        watt: '800 วัตต์',
+        hours: '0.3 ชม./วัน',
+        saveBaht: '150 บาท/ปี',
+        saveCo2: '17 kg/ปี',
+        recommend: 'เลือกไมโครเวฟระบบ Inverter และใช้ภาชนะที่เหมาะสมเพื่อลดเวลาอุ่น'
+      },
+      heater: {
+        name: 'เครื่องทำน้ำอุ่น',
+        badge: 'ห้องน้ำ & โซนซักล้าง',
+        desc: 'กินไฟสูงช่วงเวลาสั้น ๆ ควรปรับอุณหภูมิให้พอเหมาะและปิดสวิตช์หลังใช้',
+        watt: '3,500 วัตต์',
+        hours: '0.5 ชม./วัน',
+        saveBaht: '620 บาท/ปี',
+        saveCo2: '70 kg/ปี',
+        recommend: 'เลือกรุ่นที่มีระบบตัดไฟอัตโนมัติ (ELCB) และฉลากเบอร์ 5'
+      },
+      washer: {
+        name: 'เครื่องซักผ้าฝาหน้า',
+        badge: 'ห้องน้ำ & โซนซักล้าง',
+        desc: 'ควรซักผ้าครั้งละเต็มถังและใช้น้ำอุณหภูมิปกติเพื่อประหยัดไฟ',
+        watt: '500 วัตต์',
+        hours: '1 ชม./วัน',
+        saveBaht: '390 บาท/ปี',
+        saveCo2: '44 kg/ปี',
+        recommend: 'เครื่องซักผ้า Inverter ฉลากเบอร์ 5 ประหยัดทั้งน้ำและไฟ'
+      }
+    };
+
+    // ตั้งค่า Scene, Camera และ Renderer (พื้นหลังโปร่งใสเพื่อให้กลืนกับหน้าเว็บ)
+    const container = document.getElementById('three-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(11, 10, 12);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true; // เปิดใช้งานเงาเพื่อเพิ่มมิติ
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // แสงสว่าง + เงาเพื่อความมีมิติสมจริง
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(12, 20, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+
+    // เพิ่มตัวควบคุมให้หมุนดูรอบบ้านได้
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.8, 0);
+
+    // ฟังก์ชันช่วยสร้างกล่องมีเงาและขอบดำ
+    function createCartoonBox(w, h, d, x, y, z, color = 0xffffff) {
+      const group = new THREE.Group();
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.7 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const edges = new THREE.EdgesGeometry(geo);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x1e293b }));
+
+      group.add(mesh);
+      group.add(line);
+      group.position.set(x, y, z);
+      scene.add(group);
+      return group;
+    }
+
+    // 1. พื้นบ้าน 4 ห้อง (พื้นไม้ในห้องนอน/นั่งเล่น + พื้นกระเบื้องในครัว/ห้องน้ำ เหมือนแปลนตัวอย่าง)
+    createCartoonBox(5.2, 0.25, 5.2, -2.6, 0, -2.6, 0xd97706); // ห้องนอน: พื้นไม้โอ๊ค
+    createCartoonBox(5.2, 0.25, 5.2,  2.6, 0, -2.6, 0xe2e8f0); // ห้องนั่งเล่น: พื้นกระเบื้องสว่าง
+    createCartoonBox(5.2, 0.25, 5.2, -2.6, 0,  2.6, 0xf1f5f9); // ห้องครัว: พื้นกระเบื้องขาว
+    createCartoonBox(5.2, 0.25, 5.2,  2.6, 0,  2.6, 0xe2e8f0); // ห้องน้ำ & ซักล้าง: พื้นกระเบื้องเทาอ่อน
+
+    // ระเบียงหน้าบ้าน (Front Porch) พร้อมราวระเบียงไม้
+    createCartoonBox(4.4, 0.2, 2.0, 0, -0.02, 6.2, 0xe2e8f0);
+    createCartoonBox(4.4, 0.6, 0.12, 0, 0.35, 7.15, 0xb45309); // ราวหน้า
+    createCartoonBox(0.12, 0.6, 2.0, -2.15, 0.35, 6.2, 0xb45309); // ราวซ้าย
+    createCartoonBox(0.12, 0.6, 2.0,  2.15, 0.35, 6.2, 0xb45309); // ราวขวา
+
+    // 2. ผนังบ้านแบบเปิดหลังคา (ขอบผนังด้านบนสีเข้มเหมือนแปลนตัวอย่าง)
+    const wallH = 2.6;
+    const wallY = wallH / 2 + 0.12;
+    createCartoonBox(10.6, wallH, 0.2, 0, wallY, -5.2, 0xf8fafc); // ผนังหลัง
+    createCartoonBox(0.2, wallH, 10.4, -5.2, wallY, 0, 0xf8fafc); // ผนังซ้าย
+    createCartoonBox(0.2, wallH, 10.4,  5.2, wallY, 0, 0xf8fafc); // ผนังขวา
+    createCartoonBox(3.8, wallH, 0.2, -3.3, wallY, 5.2, 0xf8fafc); // ผนังหน้าซ้าย (เว้นประตูกลาง)
+    createCartoonBox(3.8, wallH, 0.2,  3.3, wallY, 5.2, 0xf8fafc); // ผนังหน้าขวา
+
+    // ผนังกั้นห้องด้านใน + ประตูไม้
+    createCartoonBox(0.18, 2.1, 5.0, 0, 1.15, -2.6, 0xf1f5f9);
+    createCartoonBox(0.18, 2.1, 5.0, 0, 1.15,  2.6, 0xf1f5f9);
+    createCartoonBox(5.0, 2.1, 0.18, -2.6, 1.15, 0, 0xf1f5f9);
+    createCartoonBox(5.0, 2.1, 0.18,  2.6, 1.15, 0, 0xf1f5f9);
+
+    // ประตูไม้เชื่อมห้อง
+    createCartoonBox(0.1, 1.8, 1.0, 0, 1.0, -1.2, 0x92400e);
+    createCartoonBox(1.0, 1.8, 0.1, -1.2, 1.0, 0, 0x92400e);
+    createCartoonBox(1.0, 1.8, 0.1,  1.2, 1.0, 0, 0x92400e);
+
+    // 3. เฟอร์นิเจอร์ตกแต่งแต่ละห้องให้ดูมีมิติ
+    createCartoonBox(2.4, 0.45, 2.8, -3.2, 0.35, -3.2, 0x93c5fd); // เตียงนอน
+    createCartoonBox(0.9, 0.18, 0.5, -3.7, 0.65, -4.1, 0xffffff); // หมอน 1
+    createCartoonBox(0.9, 0.18, 0.5, -2.6, 0.65, -4.1, 0xffffff); // หมอน 2
+    createCartoonBox(2.6, 0.55, 1.0,  2.6, 0.4,  -3.8, 0x4ade80); // โซฟาห้องนั่งเล่น
+    createCartoonBox(2.6, 0.5, 0.25,  2.6, 0.85, -4.2, 0x22c55e); // พนักพิงโซฟา
+    createCartoonBox(1.4, 0.05, 1.0,  2.6, 0.15, -2.4, 0xfef08a); // พรมห้องนั่งเล่น
+    createCartoonBox(3.0, 0.9, 0.9, -2.8, 0.58,  4.4, 0xfdba74); // เคาน์เตอร์ครัว
+    createCartoonBox(1.8, 0.6, 1.0,  3.8, 0.42,  4.2, 0xf8fafc); // อ่างอาบน้ำ
+    createCartoonBox(1.4, 0.08, 0.8,  3.8, 0.72,  4.2, 0xbae6fd); // น้ำในอ่าง
+
+    // 4. หลังคาจั่ว (จะค่อย ๆ เฟดหายไปเมื่อมองจากมุมสูง Bird's-eye view)
+    const roofGroup = new THREE.Group();
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 1, roughness: 0.8 });
+    const roofLineMat = new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 1 });
+
+    // สร้างทรงจั่วด้วย ExtrudeGeometry จากรูปสามเหลี่ยม (ตรงเป๊ะ 100%)
+    const roofShape = new THREE.Shape();
+    roofShape.moveTo(-5.5, 0);
+    roofShape.lineTo(5.5, 0);
+    roofShape.lineTo(0, 2.4);
+    roofShape.closePath();
+
+    const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 10.8, bevelEnabled: false });
+    roofGeo.translate(0, 0, -5.4); // จัดให้อยู่กึ่งกลางแกน Z
+    const roofMesh = new THREE.Mesh(roofGeo, roofMat);
+    const roofEdges = new THREE.LineSegments(new THREE.EdgesGeometry(roofGeo), roofLineMat);
+    roofGroup.add(roofMesh, roofEdges);
+    roofGroup.position.set(0, 2.72, 0); // วางบนขอบผนังพอดี
+    scene.add(roofGroup);
+
+    // สร้างเครื่องใช้ไฟฟ้าแบบหลายชิ้นส่วน (ดูสมจริงและมีมิติ)
+    const interactiveObjects = [];
+
+    function registerAppliance(id, group, baseColor, x, y, z) {
+      group.position.set(x, y, z);
+      group.userData = { id, baseY: y, baseColor, hoverColor: 0xf43f5e };
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData.parentGroup = group;
+        }
+      });
+      scene.add(group);
+      interactiveObjects.push(group);
+    }
+
+    // 1. แอร์ (ตัวเครื่อง + ช่องลม)
+    {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.42), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      vent.position.y = -0.15;
+      g.add(body, vent);
+      registerAppliance('aircon', g, 0x38bdf8, -2.5, 2.1, -4.8);
+    }
+    // 2. โคมไฟหัวเตียง (ฐาน + เสา + โป๊ะโคม)
+    {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.1, 16), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 12), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      pole.position.y = 0.25;
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.3, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+      shade.position.y = 0.5;
+      g.add(base, pole, shade);
+      registerAppliance('lamp', g, 0xfacc15, -1.3, 0.2, -4.2);
+    }
+    // 3. สมาร์ททีวี (จอ + ขาตั้ง)
+    {
+      const g = new THREE.Group();
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.05, 0.12), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      stand.position.y = -0.6;
+      g.add(screen, stand);
+      registerAppliance('tv', g, 0x1e293b, 2.6, 1.2, -1.2);
+    }
+    // 4. พัดลมตั้งพื้น (ฐาน + เสา + หัวพัดลม)
+    {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x60a5fa }));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      pole.position.y = 0.4;
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.15, 20), new THREE.MeshStandardMaterial({ color: 0x60a5fa }));
+      head.rotation.x = Math.PI / 2;
+      head.position.y = 0.85;
+      g.add(base, pole, head);
+      registerAppliance('fan', g, 0x60a5fa, 4.2, 0.2, -2.5);
+    }
+    // 5. ตู้เย็น 2 ประตู (ตัวตู้ + มือจับ)
+    {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.75, 0.9), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.08), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+      handle.position.set(0.35, 0.2, 0.48);
+      g.add(body, handle);
+      registerAppliance('fridge', g, 0x10b981, -4.3, 1.0, 1.2);
+    }
+    // 6. หม้อหุงข้าว (ทรงกระบอก + ฝา)
+    {
+      const g = new THREE.Group();
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      lid.position.y = 0.2;
+      g.add(pot, lid);
+      registerAppliance('ricecooker', g, 0xf97316, -2.0, 1.22, 4.4);
+    }
+    // 7. ไมโครเวฟ (ตัวเครื่อง + หน้าต่างกระจก)
+    {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.45, 0.5), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 0.04), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      door.position.set(-0.08, 0, -0.25);
+      g.add(body, door);
+      registerAppliance('microwave', g, 0x64748b, -3.3, 1.25, 4.4);
+    }
+    // 8. เครื่องทำน้ำอุ่น
+    {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.25), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      g.add(body);
+      registerAppliance('heater', g, 0xef4444, 4.8, 1.6, 2.2);
+    }
+    // 9. เครื่องซักผ้าฝาหน้า (ตัวเครื่อง + ฝาหน้ากลม)
+    {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.9), new THREE.MeshStandardMaterial({ color: 0xa855f7 }));
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 20), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+      drum.rotation.x = Math.PI / 2;
+      drum.position.set(0, 0, -0.45);
+      g.add(body, drum);
+      registerAppliance('washer', g, 0xa855f7, 1.2, 0.65, 3.8);
+    }
+
+    // ระบบ Raycaster สำหรับตรวจจับการชี้เมาส์
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let hoveredObj = null;
+
+    const doorTooltip = document.getElementById('door-tooltip');
+
+    container.addEventListener('mousemove', (event) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      doorTooltip.style.left = event.clientX + 'px';
+      doorTooltip.style.top = event.clientY + 'px';
+    });
+
+    // อัปเดตข้อมูลฝั่งขวาเมื่อชี้เมาส์
+    function updateInfoPanel(id) {
+      const data = applianceData[id];
+      if (!data) return;
+      document.getElementById('app-badge').textContent = data.badge;
+      document.getElementById('app-name').textContent = data.name;
+      document.getElementById('app-desc').textContent = data.desc;
+      document.getElementById('app-watt').textContent = data.watt;
+      document.getElementById('app-hours').textContent = data.hours;
+      document.getElementById('app-save-baht').textContent = data.saveBaht;
+      document.getElementById('app-save-co2').textContent = data.saveCo2;
+      document.getElementById('app-recommend').textContent = data.recommend;
+    }
+
+    // ประตูหน้าบ้าน 3 มิติ (คลิกเพื่อเข้า-ออกระหว่างภายนอกและภายในบ้าน)
+    const frontDoorGroup = new THREE.Group();
+    const doorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 2.2, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.6 })
+    );
+    const doorEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(doorMesh.geometry),
+      new THREE.LineBasicMaterial({ color: 0x1e293b })
+    );
+    const knob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+    );
+    knob.position.set(0.55, -0.1, 0.14);
+    frontDoorGroup.add(doorMesh, doorEdges, knob);
+    frontDoorGroup.position.set(0, 1.22, 5.2);
+    frontDoorGroup.userData = { isFrontDoor: true };
+    frontDoorGroup.traverse((c) => { if (c.isMesh) c.userData.isFrontDoor = true; });
+    scene.add(frontDoorGroup);
+
+    // โหมดมุมมอง: 'exterior' (ภายนอก) หรือ 'interior' (ภายใน)
+    let viewMode = 'exterior';
+    const btnExterior = document.getElementById('btn-exterior');
+    const btnInterior = document.getElementById('btn-interior');
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      if (mode === 'exterior') {
+        btnExterior.classList.add('active');
+        btnInterior.classList.remove('active');
+        camera.position.set(11, 5.5, 13);
+        controls.target.set(0, 1.5, 0);
+      } else {
+        btnInterior.classList.add('active');
+        btnExterior.classList.remove('active');
+        camera.position.set(0, 15, 9);
+        controls.target.set(0, 0.5, 0);
+      }
+    }
+
+    btnExterior.addEventListener('click', () => setViewMode('exterior'));
+    btnInterior.addEventListener('click', () => setViewMode('interior'));
+
+    // คลิกที่ประตูหน้าบ้านเพื่อเข้า-ออกระหว่างภายนอกและภายใน
+    container.addEventListener('click', () => {
+      raycaster.setFromCamera(mouse, camera);
+      const doorHits = raycaster.intersectObject(frontDoorGroup, true);
+      if (doorHits.length > 0) {
+        setViewMode(viewMode === 'exterior' ? 'interior' : 'exterior');
+      }
+    });
+
+    // ลูปแอนิเมชัน
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, true);
+      const doorHits = raycaster.intersectObject(frontDoorGroup, true);
+
+      // แสดง overlay ประตูเฉพาะตอนที่ไม่ได้ชี้เครื่องใช้ไฟฟ้าอยู่
+      if (intersects.length === 0 && doorHits.length > 0) {
+        doorTooltip.textContent = (viewMode === 'exterior')
+          ? '🚪 คลิกเพื่อเข้าไปดูภายในบ้าน'
+          : '🚪 คลิกเพื่อออกไปดูภายนอกบ้าน';
+        doorTooltip.style.display = 'block';
+        container.style.cursor = 'pointer';
+      } else {
+        doorTooltip.style.display = 'none';
+      }
+
+      if (intersects.length > 0) {
+        const target = intersects[0].object.userData.parentGroup || intersects[0].object;
+        if (hoveredObj !== target) {
+          if (hoveredObj) {
+            hoveredObj.children[0].material.color.setHex(hoveredObj.userData.baseColor);
+          }
+          hoveredObj = target;
+          hoveredObj.children[0].material.color.setHex(hoveredObj.userData.hoverColor);
+          updateInfoPanel(hoveredObj.userData.id);
+        }
+        container.style.cursor = 'pointer';
+      } else {
+        if (hoveredObj) {
+          hoveredObj.children[0].material.color.setHex(hoveredObj.userData.baseColor);
+          hoveredObj = null;
+        }
+        container.style.cursor = 'grab';
+      }
+
+      // ทำเอฟเฟกต์นูน/ลอยขึ้นอย่างนุ่มนวล
+      interactiveObjects.forEach((obj) => {
+        const targetY = (obj === hoveredObj) ? obj.userData.baseY + 0.45 : obj.userData.baseY;
+        obj.position.y += (targetY - obj.position.y) * 0.15;
+      });
+
+      // แสดงหลังคาในโหมดภายนอก และซ่อนหลังคาในโหมดภายใน
+      const targetRoofOpacity = (viewMode === 'exterior') ? 1 : 0;
+      roofMat.opacity += (targetRoofOpacity - roofMat.opacity) * 0.15;
+      roofLineMat.opacity = roofMat.opacity;
+      roofGroup.visible = roofMat.opacity > 0.03;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // ปรับขนาดอัตโนมัติเมื่อย่อ/ขยายหน้าต่าง
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // ==========================================
+    // ระบบ AI Chatbot ที่มีเหตุผล + สูตรคำนวณคาร์บอน
+    // ==========================================
+    const chatToggleBtn = document.getElementById('chat-toggle-btn');
+    const chatWindow = document.getElementById('chat-window');
+    const chatClose = document.getElementById('chat-close');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+
+    // ค่าสัมประสิทธิ์การปล่อยก๊าซเรือนกระจกของไฟฟ้าไทย (จาก idea3-carbon-footprint.csv)
+    const GRID_EMISSION_FACTOR = 0.475; // kgCO2eq / kWh
+
+    // ฐานความรู้จากข้อมูล กฟผ. (สามารถเพิ่มข้อมูลใหม่เข้าไปใน array นี้ได้เรื่อย ๆ)
+    const knowledgeBase = [
+      {
+        keywords: ['เขื่อน', 'โรงไฟฟ้า', 'ผลิตไฟ'],
+        answer: 'กฟผ. ผลิตไฟฟ้าจากหลายแหล่งเลยครับ ทั้งโรงไฟฟ้าพลังความร้อนร่วม พลังงานน้ำจากเขื่อน โซลาร์เซลล์ลอยน้ำ และพลังงานลม เพื่อให้มีไฟใช้ตลอด 24 ชั่วโมงครับ 🏞️⚡',
+        reason: ''
+      },
+      {
+        keywords: ['ev', 'รถไฟฟ้า', 'ชาร์จรถ'],
+        answer: 'รถยนต์ไฟฟ้า (EV) ช่วยลดการปล่อยคาร์บอนได้มากกว่ารถน้ำมันครับ ยิ่งถ้าชาร์จไฟในช่วง Off-Peak (กลางคืน) หรือใช้ไฟจากโซลาร์เซลล์ ก็จะยิ่งประหยัดและรักษ์โลกสุด ๆ 🚗🔋',
+        reason: ''
+      },
+      {
+        keywords: ['โลกร้อน', 'ภาวะเรือนกระจก', 'สิ่งแวดล้อม', 'ต้นไม้'],
+        answer: 'ภาวะโลกร้อนเกิดจากก๊าซเรือนกระจกอย่าง CO₂ ที่สะสมในชั้นบรรยากาศครับ เราช่วยลดได้ง่าย ๆ แค่ประหยัดไฟ ใช้ของเบอร์ 5 และช่วยกันปลูกต้นไม้ครับ 🌍🌳',
+        reason: ''
+      },
+      {
+        keywords: ['ร้อน', 'อากาศ', 'แดด', 'หนาว'],
+        answer: 'อากาศร้อน ๆ แบบนี้ อย่าลืมเปิดแอร์ที่ 26°C คู่กับพัดลมนะครับ เย็นสบายแถมประหยัดค่าไฟได้เยอะเลย! ☀️❄️',
+        reason: ''
+      },
+      {
+        keywords: ['ช่วย', 'ทำยังไง', 'แนะนำ', 'ทริค', 'วิธี'],
+        answer: 'ทริคประหยัดไฟง่าย ๆ 3 ข้อ: 1) ปิดไฟและถอดปลั๊กเมื่อไม่ใช้ 2) ตั้งแอร์ 26°C 3) เลือกเครื่องใช้ไฟฟ้าที่มีฉลากเบอร์ 5 ครับ! ลองชี้ที่เครื่องใช้ไฟฟ้าในบ้าน 3 มิติเพื่อดูรุ่นแนะนำได้เลย 🏡',
+        reason: ''
+      },
+      {
+        keywords: ['555', 'ฮ่า', 'ตลก', 'เก่ง', 'สุดยอด', 'น่ารัก'],
+        answer: 'ขอบคุณครับ! 😄 ผมดีใจที่ได้ช่วยนะครับ มีเรื่องพลังงานหรืออยากให้คำนวณคาร์บอนอะไร ถามมาได้เสมอเลย!',
+        reason: ''
+      },
+      {
+        keywords: ['กฟผ', 'egat', 'การไฟฟ้า'],
+        answer: 'กฟผ. (การไฟฟ้าฝ่ายผลิตแห่งประเทศไทย) คือหน่วยงานหลักที่ดูแลการผลิตและส่งไฟฟ้าให้คนไทยทั้งประเทศอย่างมั่นคง ควบคู่กับการดูแลสิ่งแวดล้อมและผลักดันพลังงานสะอาดครับ ⚡🇹🇭',
+        reason: ''
+      },
+      {
+        keywords: ['ค่าไฟ', 'หน่วยไฟ', 'แพง'],
+        answer: 'ค่าไฟคิดตามจำนวนหน่วย (kWh) ที่ใช้จริงครับ เฉลี่ยประมาณ 4-4.5 บาท/หน่วย ยิ่งเปิดเครื่องใช้ไฟฟ้าที่กินวัตต์สูงนาน ๆ (เช่น แอร์หรือเครื่องทำน้ำอุ่น) ค่าไฟก็จะยิ่งสูงขึ้นครับ 💡',
+        reason: ''
+      },
+      {
+        keywords: ['สวัสดี', 'หวัดดี', 'ดีครับ', 'ดีจ้า', 'hello', 'hi'],
+        answer: 'สวัสดีครับ! ผมคือน้องไฟฟ้ารู้จริง ⚡ ยินดีต้อนรับสู่บ้าน 3 มิติครับ อยากให้ช่วยคำนวณคาร์บอน หรือแนะนำวิธีประหยัดไฟเครื่องใช้ไฟฟ้าชิ้นไหน ถามมาได้เลยนะครับ!',
+        reason: 'ทักทายผู้ใช้และแนะนำความสามารถของระบบ (คำนวณคาร์บอน + แนะนำฉลากเบอร์ 5)'
+      },
+      {
+        keywords: ['ชื่ออะไร', 'เป็นใคร', 'ทำอะไรได้'],
+        answer: 'ผมชื่อ "น้องไฟฟ้ารู้จริง" ครับ 🤖 ผมช่วยคำนวณคาร์บอนฟุตพริ้นท์ แนะนำเครื่องใช้ไฟฟ้าฉลากเบอร์ 5 และตอบคำถามเรื่องพลังงานสะอาดจากข้อมูลของ กฟผ. ครับ!',
+        reason: 'แนะนำบทบาทและข้อมูลอ้างอิงจากชุดข้อมูล กฟผ. (idea1 - idea4)'
+      },
+      {
+        keywords: ['ขอบคุณ', 'ขอบใจ', 'thank'],
+        answer: 'ยินดีมากครับ! ถ้าอยากรู้เรื่องประหยัดไฟหรือคำนวณคาร์บอนอีก ทักมาได้ตลอดเลยนะครับ 🌱⚡',
+        reason: 'ตอบรับคำขอบคุณอย่างสุภาพ'
+      },
+      {
+        keywords: ['เบอร์ 5', 'ฉลาก', 'ประหยัดไฟ'],
+        answer: 'ฉลากประหยัดไฟเบอร์ 5 คือเครื่องหมายการันตีว่าเครื่องใช้ไฟฟ้านั้นผ่านการทดสอบจาก กฟผ. แล้วว่าประหยัดไฟสูงสุด! ยิ่งมีดาวเยอะ (เช่น 3 ดาว) ยิ่งประหยัดไฟและลดค่าไฟในกระเป๋าได้มากขึ้นครับ 🌟',
+        reason: 'อ้างอิงข้อมูล กฟผ. (idea1 & idea2): เครื่องใช้ไฟฟ้าเบอร์ 5 มีค่าประสิทธิภาพพลังงานสูงกว่าเกณฑ์มาตรฐาน ช่วยลดหน่วยไฟ (kWh) ต่อปีได้ชัดเจน'
+      },
+      {
+        keywords: ['พลังงานสะอาด', 'โซลาร์', 'แสงอาทิตย์', 'ลม', 'นิวเคลียร์'],
+        answer: 'พลังงานสะอาดคือพลังงานที่ผลิตแล้วปล่อยก๊าซเรือนกระจกน้อยมากหรือไม่ปล่อยเลย เช่น พลังงานแสงอาทิตย์ พลังงานลม และพลังงานน้ำ เพื่อช่วยโลกไม่ให้ร้อนขึ้นครับ 🌍☀️',
+        reason: 'อ้างอิงข้อมูล กฟผ. (idea4-kids-clean-energy-chatbot): การเปลี่ยนมาใช้พลังงานสะอาดช่วยลดการใช้เชื้อเพลิงฟอสซิลและลด CO₂'
+      },
+      {
+        keywords: ['แอร์', 'ปรับอากาศ', '26', '25'],
+        answer: 'ทริคเด็ดสำหรับแอร์: เปิดที่ 26°C คู่กับพัดลม 1 ตัว และล้างแอร์ทุก 6 เดือน จะช่วยให้แอร์ไม่ทำงานหนักและประหยัดไฟได้ถึง 10-30% เลยครับ! ❄️',
+        reason: 'ตรรกะทางพลังงาน: การเพิ่มอุณหภูมิแอร์ทุก 1°C ช่วยลดการทำงานของคอมเพรสเซอร์ ทำให้กินไฟน้อยลง ~10%'
+      },
+      {
+        keywords: ['ตู้เย็น', 'ทีวี', 'พัดลม', 'เครื่องซักผ้า', 'น้ำอุ่น', 'หม้อหุงข้าว', 'ไมโครเวฟ', 'หลอดไฟ'],
+        answer: 'เครื่องใช้ไฟฟ้าในบ้านทุกชิ้นมีผลต่อค่าไฟครับ! ลองเลื่อนเมาส์ไปชี้ที่เครื่องใช้ไฟฟ้านั้น ๆ ในบ้าน 3 มิติได้เลย ผมจะคำนวณวัตต์ ค่าไฟที่ประหยัดได้ และแนะนำรุ่นเบอร์ 5 ให้ทันทีครับ 🏡✨',
+        reason: 'เชื่อมโยงคำถามเข้ากับโมเดลบ้าน 3 มิติและข้อมูลจาก idea2-electricity-usage-agent.csv'
+      }
+    ];
+
+    chatToggleBtn.addEventListener('click', () => {
+      chatWindow.style.display = (chatWindow.style.display === 'flex') ? 'none' : 'flex';
+    });
+
+    chatClose.addEventListener('click', () => {
+      chatWindow.style.display = 'none';
+    });
+
+    function addMessage(text, isUser, reason = '', sources = [], debug = null) {
+      const div = document.createElement('div');
+      div.className = `msg ${isUser ? 'msg-user' : 'msg-bot'}`;
+      div.innerHTML = text;
+      if (reason) {
+        const rDiv = document.createElement('div');
+        rDiv.className = 'msg-reason';
+        rDiv.innerHTML = `<strong>🧠 วิธีคิด:</strong> ${reason}`;
+        div.appendChild(rDiv);
+      }
+      if (sources && sources.length > 0) {
+        const sDiv = document.createElement('div');
+        sDiv.style.cssText = 'margin-top:6px;font-size:0.78rem;color:#475569;border-top:1px dashed #cbd5e1;padding-top:5px;';
+        const list = sources.map(s => {
+          const label = `${s.source_file}: ${s.title}`;
+          return s.url ? `<a href="${s.url}" target="_blank" style="color:#0284c7;">${label}</a>` : label;
+        }).join('<br>');
+        sDiv.innerHTML = `<strong>📚 แหล่งที่มา:</strong><br>${list}`;
+        div.appendChild(sDiv);
+      }
+      if (debug && debug.top_candidates && debug.top_candidates.length > 0) {
+        const details = document.createElement('details');
+        details.style.cssText = 'margin-top:5px;font-size:0.75rem;color:#64748b;';
+        const rows = debug.top_candidates.map(c =>
+          `• [${c.passed ? 'PASS' : 'DROP'}] score=${c.score} | ${c.category} | ${c.source_file}`
+        ).join('<br>');
+        details.innerHTML = `<summary style="cursor:pointer;">🔍 Debug (${debug.embed_mode}, threshold=${debug.threshold})</summary>${rows}`;
+        div.appendChild(details);
+      }
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // ฟังก์ชันคิดคำตอบอย่างมีเหตุผลและคำนวณคาร์บอน
+    function generateBotReply(userText) {
+      const text = userText.toLowerCase();
+
+      // 1. ตรวจสอบคำสั่งคำนวณคาร์บอน (หาตัวเลขวัตต์และชั่วโมง)
+      if (text.includes('คาร์บอน') || text.includes('co2') || text.includes('คำนวณ') || text.includes('วัตต์')) {
+        const wattMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:วัตต์|w|watt)/i);
+        const hourMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ชม|ชั่วโมง|hr|hour)/i);
+
+        if (wattMatch && hourMatch) {
+          const watt = parseFloat(wattMatch[1]);
+          const hours = parseFloat(hourMatch[1]);
+          const kwhPerYear = (watt * hours * 365) / 1000;
+          const co2PerYear = kwhPerYear * GRID_EMISSION_FACTOR;
+          const treesNeeded = Math.ceil(co2PerYear / 9.5); // ต้นไม้ 1 ต้นดูดซับ ~9.5 kgCO2/ปี
+
+          return {
+            answer: `จัดให้ครับ! เครื่องใช้ไฟฟ้า <strong>${watt} วัตต์</strong> เปิดวันละ <strong>${hours} ชม.</strong><br>• ใช้ไฟปีละ <strong>${kwhPerYear.toFixed(1)} หน่วย (kWh)</strong><br>• ปล่อยคาร์บอน <strong>${co2PerYear.toFixed(1)} kgCO₂/ปี</strong> (เทียบเท่าต้องปลูกต้นไม้ ~${treesNeeded} ต้นเพื่อดูดซับครับ 🌳)`,
+            reason: `คำนวณจากสูตร: (${watt}W × ${hours}ชม. × 365วัน ÷ 1,000) × ${GRID_EMISSION_FACTOR} kgCO₂/kWh (ค่าเฉลี่ย กฟผ.)`
+          };
+        }
+        return {
+          answer: 'ได้เลยครับ! ลองพิมพ์บอก <strong>กำลังไฟ (วัตต์)</strong> และ <strong>ชั่วโมงต่อวัน</strong> มาให้ผมหน่อย เช่น <em>"คำนวณคาร์บอน 1200 วัตต์ 8 ชม"</em> เดี๋ยวผมคิดให้ทันทีครับ 😊',
+          reason: 'ต้องทราบค่าวัตต์และชั่วโมงใช้งาน เพื่อนำไปคูณกับค่ามาตรฐาน 0.475 kgCO₂/kWh'
+        };
+      }
+
+      // 2. ค้นหาคำตอบจากฐานความรู้ (ไม่แสดงกล่องวิธีคิด)
+      for (const item of knowledgeBase) {
+        if (item.keywords.some((kw) => text.includes(kw))) {
+          return { answer: item.answer, reason: '' };
+        }
+      }
+
+      // 3. คำตอบทั่วไปกรณีไม่ตรงคีย์เวิร์ด (สุ่มคำตอบให้ดูเป็นธรรมชาติและสนุกขึ้น)
+      const fallbacks = [
+        `อันนี้ "${userText}" น่าสนใจดีครับ! แต่ผมเป็นบอตสายพลังงาน ⚡ ลองถามเรื่อง <strong>ประหยัดไฟ</strong>, <strong>กฟผ.</strong> หรือ <strong>คำนวณคาร์บอน</strong> ดูไหมครับ?`,
+        `ฮั่นแน่! พิมพ์ "${userText}" มาทดสอบผมใช่ไหมครับ 😄 ผมถนัดเรื่อง <strong>ฉลากเบอร์ 5</strong> กับ <strong>คำนวณคาร์บอน</strong> มากที่สุดเลย ลองถามดูนะครับ!`,
+        `เรื่อง "${userText}" ผมอาจจะยังไม่เชี่ยวชาญครับ แหะ ๆ 😅 แต่ถ้าเรื่อง <strong>ค่าไฟ</strong> หรือ <strong>พลังงานสะอาด</strong> ถามมาได้เลยครับ!`
+      ];
+      const randomReply = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+      return { answer: randomReply, reason: '' };
+    }
+
+    async function handleUserQuery(query) {
+      addMessage(query, true);
+
+      // ถ้าเป็นคำสั่งคำนวณคาร์บอนที่มีวัตต์และชั่วโมง ให้คำนวณทันทีและแสดงวิธีคิด
+      const text = query.toLowerCase();
+      const wattMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:วัตต์|w|watt)/i);
+      const hourMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ชม|ชั่วโมง|hr|hour)/i);
+      if ((text.includes('คาร์บอน') || text.includes('co2') || text.includes('คำนวณ')) && wattMatch && hourMatch) {
+        const reply = generateBotReply(query);
+        addMessage(reply.answer, false, reply.reason);
+        return;
+      }
+
+      // ส่งคำถามทั่วไปไปที่ RAG + Typhoon/Gemini API ผ่าน agent.py
+      try {
+        const res = await fetch('http://localhost:8000/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: query })
+        });
+        if (!res.ok) throw new Error('Server error');
+        const data = await res.json();
+        addMessage(data.answer.replace(/\n/g, '<br>'), false, data.reason || '', data.sources || [], data.debug || null);
+      } catch (err) {
+        const reply = generateBotReply(query);
+        addMessage(reply.answer, false, reply.reason);
+      }
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = chatInput.value.trim();
+      if (!q) return;
+      chatInput.value = '';
+      handleUserQuery(q);
+    });
+
+    document.querySelectorAll('.quick-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        handleUserQuery(btn.dataset.q);
+      });
+    });
+  </script>
+</body>
+</html>
